@@ -1,6 +1,11 @@
 # Nella cartella dei file caricati non deve girare codice, mai.
-php_flag engine off
+# php_flag esiste solo con mod_php: fuori da IfModule, con PHP in FastCGI o FPM, Apache risponde 500 a ogni file.
 <IfModule mod_php.c>
+    php_flag engine off
+    php_admin_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
     php_admin_flag engine off
 </IfModule>
 <FilesMatch "\.(php|phtml|php[0-9]|phar|cgi|pl|py|sh|htaccess)$">

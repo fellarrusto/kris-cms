@@ -505,3 +505,31 @@ test('agente: impostazioni dei plugin con set_plugin_settings nello staging, ins
         pluginDone();
     }
 });
+
+test('pagina con "seo": false: i campi seo_* del contenuto non le danno il titolo', function () {
+    $site = pluginSite();
+    try {
+        $docs = format2Fixture();
+        $docs['schema']['types']['homepage']['fields'][] = ['name' => 'seo_title', 'type' => 'text', 'localized' => true];
+        foreach ($docs['content'] as &$c) if ($c['type'] === 'homepage') $c['values']['seo_title'] = ['it' => 'Titolo SEO della home', 'en' => 'Home SEO title'];
+        unset($c);
+        $docs['schema']['pages']['preventivo'] = ['template' => 'homepage', 'type' => 'homepage', 'item' => 0, 'seo' => false];
+        writeFormat2($site, $docs);
+        \Kris\Store\Stores::reset();
+        $GLOBALS['KRIS_TEST_REQUEST_URI'] = '/';
+        $home = renderOnce([], $site);
+        assertContains('<title>Titolo SEO della home', $home['output'], (string) $home['fatal'] . ' ' . $home['status']);
+        $GLOBALS['KRIS_TEST_REQUEST_URI'] = '/preventivo';
+        $out = renderOnce([], $site);
+        unset($GLOBALS['KRIS_TEST_REQUEST_URI']);
+        assertSame(200, $out['status']);
+        assertNotContains('Titolo SEO della home', $out['output']);
+
+        $s = new \Kris\Staging\Staging($site);
+        $s->operate(['op' => 'set_page', 'page' => 'preventivo', 'seo' => true], 'a');
+        $schema = json_decode((string) file_get_contents("{$site}/data/staging/data/schema.json"), true);
+        assertTrue(!array_key_exists('seo', $schema['pages']['preventivo']), 'true torna come prima');
+    } finally {
+        pluginDone();
+    }
+});

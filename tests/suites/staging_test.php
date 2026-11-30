@@ -467,3 +467,18 @@ test('conta il template che una pagina usa davvero: quello lasciato da set_page 
     $s->delete('template/homepage.html', Staging::hash('<p>home</p>'), 'test');
     assertThrowsStaging(fn() => $s->delete('template/dettaglio.html', Staging::hash('<p>d</p>'), 'test'), 'set_page');
 });
+
+test('anche gli script di Kris (kris/core/scripts) ricevono la versione del file', function () {
+    $out = \Kris\Template\Assets::version('<script src="kris/core/scripts/consent.js" defer></script>', KRIS_ROOT);
+    assertContains('src="kris/core/scripts/consent.js?v=', $out);
+});
+
+test('assets/uploads/.htaccess: php_flag fuori da IfModule finisce dentro il blocco mod_php', function () {
+    $old = "# Nella cartella dei file caricati non deve girare codice, mai.\nphp_flag engine off\n<IfModule mod_php.c>\n    php_admin_flag engine off\n</IfModule>\n<FilesMatch \"\.php$\">\n    Require all denied\n</FilesMatch>\n";
+    $fixed = \Kris\Update\Stubs::fixUploadsHtaccess($old);
+    assertSame("# Nella cartella dei file caricati non deve girare codice, mai.\n<IfModule mod_php.c>\n    php_flag engine off\n    php_admin_flag engine off\n</IfModule>\n<FilesMatch \"\.php$\">\n    Require all denied\n</FilesMatch>\n", $fixed);
+    assertSame($fixed, \Kris\Update\Stubs::fixUploadsHtaccess($fixed), 'idempotente');
+    assertSame("<IfModule mod_php.c>\n    php_flag engine off\n</IfModule>\nOptions -Indexes", \Kris\Update\Stubs::fixUploadsHtaccess("php_flag engine off\nOptions -Indexes"));
+    $current = (string) file_get_contents(KRIS_ROOT . '/assets/uploads/.htaccess');
+    assertSame($current, \Kris\Update\Stubs::fixUploadsHtaccess($current), 'il file della 2.1.2 è già a posto');
+});

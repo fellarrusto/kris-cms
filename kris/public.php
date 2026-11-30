@@ -173,8 +173,10 @@ if ($routes !== null) {
                 $redirect($basePath . $target . ($rest ? '?' . http_build_query($rest) : ''), 302);
             }
         }
-        // Un percorso che non è di nessuna pagina è una 404
-        $query = ($resolved ?? ['page' => '404']) + array_diff_key($query, array_flip($pageParams));
+        // Un percorso che non è di nessuna pagina è una 404, nella lingua del prefisso (/en/…)
+        $segment = explode('/', trim($relative, '/'))[0];
+        $notFound = ['page' => '404'] + ($segment !== $langs[0] && in_array($segment, $langs, true) ? ['ln' => $segment] : []);
+        $query = ($resolved ?? $notFound) + array_diff_key($query, array_flip($pageParams));
     } elseif ($preview === null && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && array_intersect_key($query, array_flip($pageParams))) {
         $query = Router::fill($routes, $query);
         $pretty = Router::path(
@@ -199,6 +201,9 @@ if (\Kris\Template\Seo::config(KRIS_ROOT)['auto_language'] && $preview === null)
         if (!headers_sent()) setcookie('kris_lang', $current, ['expires' => time() + 180 * 86400, 'path' => '/', 'samesite' => 'Lax']);
     } elseif (($query['page'] ?? 'homepage') === 'homepage' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET'
         && !preg_match('/bot|crawl|spider|slurp|facebookexternalhit|preview/i', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''))) {
+        // La risposta dipende da cookie e lingua del browser: nessuna cache condivisa (quella dell'hosting) la deve salvare
+        header('Vary: Accept-Language, Cookie');
+        header('Cache-Control: private, no-cache');
         $wanted = is_string($_COOKIE['kris_lang'] ?? null) && in_array($_COOKIE['kris_lang'], $langs, true) ? $_COOKIE['kris_lang'] : null;
         if ($wanted === null) {
             foreach (explode(',', (string) ($_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? '')) as $part) {
@@ -208,7 +213,7 @@ if (\Kris\Template\Seo::config(KRIS_ROOT)['auto_language'] && $preview === null)
         }
         if ($wanted !== null && $wanted !== $langs[0]) {
             $target = $routes !== null ? $basePath . Router::path($routes, 'homepage', 'homepage', 0, [], $wanted, $langs[0]) : $basePath . '/?ln=' . rawurlencode($wanted);
-            header('Vary: Accept-Language, Cookie');
+            header('Cache-Control: private, no-store');
             $redirect($target, 302);
         }
     }
@@ -216,6 +221,8 @@ if (\Kris\Template\Seo::config(KRIS_ROOT)['auto_language'] && $preview === null)
 
 $page = PageRenderer::render($query, $_SERVER);
 http_response_code($page['status']);
+// Le cache (anche quella dell'hosting) devono ricontrollare a ogni visita: dopo una pubblicazione si vede subito la pagina nuova
+if (!headers_sent() && !preg_grep('/^cache-control:/i', headers_list())) header('Cache-Control: no-cache');
 $html = $preview !== null
     ? Preview::decorate($page['html'], $preview, 'kris-admin/index.php#/da-pubblicare', Preview::exitUrl($_GET))
     : $page['html'];

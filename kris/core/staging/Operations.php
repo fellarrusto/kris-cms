@@ -41,9 +41,9 @@ final class Operations
     private const KEYS = [
         'add_item' => ['op', 'key', 'id', 'path', 'array', 'fields', 'position'],
         'create_entity' => ['op', 'key', 'fields'],
-        'register_page' => ['op', 'page', 'sitemap', 'template', 'type', 'item', 'priority', 'slug'],
+        'register_page' => ['op', 'page', 'sitemap', 'template', 'type', 'item', 'priority', 'slug', 'seo'],
         'set_sitemap' => ['op', 'page', 'sitemap'],
-        'set_page' => ['op', 'page', 'template', 'type', 'item', 'sitemap', 'priority', 'slug'],
+        'set_page' => ['op', 'page', 'template', 'type', 'item', 'sitemap', 'priority', 'slug', 'seo'],
         'set_redirect' => ['op', 'from', 'to'],
         'set_embed_domains' => ['op', 'domains'],
         'set_plugin_settings' => ['op', 'plugin', 'values'],
@@ -908,6 +908,11 @@ final class Operations
             }
         }
         if (array_key_exists('sitemap', $op)) $entry['sitemap'] = $op['sitemap'] === true;
+        // "seo": false, i campi seo_* del contenuto non valgono per questa pagina; true (o null) torna come prima
+        if (array_key_exists('seo', $op)) {
+            if ($op['seo'] === false) $entry['seo'] = false;
+            else unset($entry['seo']);
+        }
         if (array_key_exists('priority', $op)) {
             if ($op['priority'] === null || $op['priority'] === '') {
                 unset($entry['priority']);
@@ -1071,7 +1076,7 @@ final class Operations
             $state['schema']['pages'][$page] = self::pageEntry($state['schema'], $page, $op['sitemap'], is_array($current) ? $current : null);
         }
         // template, tipo, contenuto fisso, priorità e slug nella stessa operazione: come set_page
-        $details = array_intersect_key($op, array_flip(['template', 'type', 'item', 'priority', 'slug']));
+        $details = array_intersect_key($op, array_flip(['template', 'type', 'item', 'priority', 'slug', 'seo']));
         if ($details) [$state] = self::setPage($state, ['op' => 'set_page', 'page' => $page] + $details, $ctx);
         return [$state, $op];
     }
@@ -1126,7 +1131,7 @@ final class Operations
     private static function pageOrder(array $entry): array
     {
         $out = [];
-        foreach (['template', 'type', 'item', 'list', 'sitemap', 'priority', 'slug'] as $key) {
+        foreach (['template', 'type', 'item', 'list', 'sitemap', 'priority', 'slug', 'seo'] as $key) {
             if (array_key_exists($key, $entry)) $out[$key] = $entry[$key];
         }
         return $out + $entry;
