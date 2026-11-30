@@ -58,7 +58,8 @@ final class PageRenderer
         if ($seo['head']) {
             $html = Seo::inject($html, Seo::headTags(Seo::baseUrl($seo, $server), $page, $key, $id, $path, $lang, $langs, self::routes()));
         }
-        $html = self::withMeta($html, $entity, $lang, Seo::baseUrl($seo, $server));
+        // "seo": false sulla pagina: il contenuto che rende non le dà titolo, descrizione e immagine (una pagina appoggiata alla homepage)
+        $html = self::withMeta($html, $entity, $lang, Seo::baseUrl($seo, $server), ($entry['seo'] ?? true) !== false);
         $info = ['page' => $page, 'type' => $key, 'id' => $id, 'path' => $path, 'lang' => $lang, 'status' => 200];
         return ['status' => 200, 'html' => self::finish(self::withHead($html, $entity, $lang), $lang, $info), 'lang' => $lang];
     }
@@ -198,7 +199,7 @@ final class PageRenderer
      * pagina, se il tipo li ha. Ogni tag si aggiunge solo se il template non
      * ce l'ha già; il titolo esistente passa dal modello del titolo.
      */
-    private static function withMeta(string $html, Entity $page, string $lang, string $base): string
+    private static function withMeta(string $html, Entity $page, string $lang, string $base, bool $pageSeo = true): string
     {
         $pos = stripos($html, '</head>');
         if ($pos === false) return $html;
@@ -207,7 +208,7 @@ final class PageRenderer
         } catch (Throwable $e) {
             $site = new Entity('kris_site', 0);
         }
-        $text = fn(Entity $e, string $field): string => is_string($v = $e->getData($field, $lang)) ? trim($v) : '';
+        $text = fn(Entity $e, string $field): string => ($e === $page && !$pageSeo) ? '' : (is_string($v = $e->getData($field, $lang)) ? trim($v) : '');
         $esc = fn(string $v): string => htmlspecialchars($v, ENT_QUOTES, 'UTF-8');
         // I commenti HTML non contano: un <title> o un og commentato non c'è (stesse posizioni, commenti a spazi)
         $mask = fn(string $h): string => (string) preg_replace_callback('/<!--.*?(-->|$)/s', fn(array $c): string => str_repeat(' ', strlen($c[0])), $h);

@@ -64,6 +64,14 @@ HTACCESS;
             }
             if ($updated !== $rules && @file_put_contents($htaccess, $updated) !== false) $created[] = '.htaccess';
         }
+        // assets/uploads/.htaccess fino alla 2.1.1: php_flag fuori da IfModule, che con PHP in FastCGI o FPM
+        // fa rispondere 500 a tutte le immagini. Si corregge solo la riga di Kris, il resto del file resta.
+        $uploads = rtrim($root, '/\\') . '/assets/uploads/.htaccess';
+        if (is_file($uploads)) {
+            $rules = (string) file_get_contents($uploads);
+            $fixed = self::fixUploadsHtaccess($rules);
+            if ($fixed !== $rules && @file_put_contents($uploads, $fixed) !== false) $created[] = 'assets/uploads/.htaccess';
+        }
         foreach (self::STUBS as $stub => $target) {
             $file = rtrim($root, '/\\') . '/' . $stub;
             if (file_exists($file)) {
@@ -89,5 +97,33 @@ HTACCESS;
             }
         }
         return $created;
+    }
+
+    /** Toglie un "php_flag engine off" fuori da IfModule e lo mette dentro <IfModule mod_php.c>. */
+    public static function fixUploadsHtaccess(string $rules): string
+    {
+        $eol = str_contains($rules, "\r\n") ? "\r\n" : "\n";
+        $lines = preg_split('/\r\n|\n/', $rules) ?: [];
+        $depth = 0;
+        $out = [];
+        $removed = false;
+        foreach ($lines as $line) {
+            $t = trim($line);
+            if (preg_match('#^<IfModule\b#i', $t)) $depth++;
+            if ($depth === 0 && preg_match('#^php_(admin_)?flag\s+engine\s+off$#i', $t)) {
+                $removed = true;
+                continue;
+            }
+            if (preg_match('#^</IfModule>#i', $t)) $depth = max(0, $depth - 1);
+            $out[] = $line;
+        }
+        if (!$removed) return $rules;
+        $text = implode($eol, $out);
+        // Dentro il blocco mod_php c'è già? Altrimenti si aggiunge in testa
+        if (preg_match('#<IfModule\s+mod_php\.c>\s*(\r?\n)#i', $text) === 1 && !preg_match('#<IfModule\s+mod_php\.c>[^<]*php_flag\s+engine\s+off#is', $text)) {
+            return (string) preg_replace('#(<IfModule\s+mod_php\.c>\s*\r?\n)#i', '$1    php_flag engine off' . $eol, $text, 1);
+        }
+        if (preg_match('#<IfModule\s+mod_php\.c>#i', $text) === 1) return $text;
+        return "<IfModule mod_php.c>{$eol}    php_flag engine off{$eol}</IfModule>{$eol}" . $text;
     }
 }

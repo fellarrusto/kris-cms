@@ -104,6 +104,11 @@ test('con pretty_urls il sito risponde ai percorsi, i vecchi indirizzi fanno 301
 
         $GLOBALS['KRIS_TEST_REQUEST_URI'] = '/nessuna-pagina';
         assertSame(404, renderOnce([], $root)['status']);
+        // La 404 di un indirizzo con il prefisso di una lingua esce in quella lingua
+        $GLOBALS['KRIS_TEST_REQUEST_URI'] = '/en/nessuna-pagina';
+        $missing = renderOnce([], $root);
+        assertSame(404, $missing['status']);
+        assertContains('lang="en"', $missing['output']);
 
         unset($GLOBALS['KRIS_TEST_REQUEST_URI']);
         assertSame(301, renderOnce(['page' => 'detail', 'key' => 'homepage', 'id' => '0', 'path' => 'features/0'], $root)['status']);

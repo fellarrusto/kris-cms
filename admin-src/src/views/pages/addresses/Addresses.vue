@@ -63,6 +63,7 @@ const pages = computed(() =>
       sitemap: !!p.sitemap,
       priority: p.priority ?? '',
       slug: p.slug || '',
+      seo: p.seo !== false,
       missing: !templates.value.includes(p.template || name),
     }
   })
@@ -138,6 +139,7 @@ function edit(p) {
     sitemap: p.sitemap,
     priority: p.priority === '' ? '' : String(p.priority),
     slug: p.slug,
+    seo: p.seo,
   }
 }
 function savePage() {
@@ -150,6 +152,7 @@ function savePage() {
     item: e.mode === 'each' ? null : Number(e.item),
     sitemap: e.sitemap,
     priority: e.priority === '' ? null : Number(e.priority),
+    seo: e.seo,
   }
   op.slug = e.mode === 'each' ? e.slug : ''
   run(async () => {
@@ -355,6 +358,12 @@ function saveRedirects() {
             <label class="check-row"
               ><input v-model="editing.sitemap" type="checkbox" /><span
                 ><strong>Nella sitemap</strong><small>Spento per pagine raggiungibili solo da chi conosce l'indirizzo.</small></span
+              ></label
+            >
+            <label class="check-row"
+              ><input v-model="editing.seo" type="checkbox" /><span
+                ><strong>Titolo e descrizione dal contenuto</strong
+                ><small>Spento per una pagina appoggiata a un contenuto di un'altra pagina (per esempio alla homepage): i suoi campi SEO non valgono qui, resta il titolo del template.</small></span
               ></label
             >
             <p class="hint">

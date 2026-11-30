@@ -255,6 +255,8 @@ function kris_ext_in_ini(string $ext): bool
 function assertMatchesSnapshot(string $name, string $actual): void
 {
     $file = KRIS_TESTS . '/snapshots/' . $name . '.html';
+    // ?v= viene dalla data di modifica del file (Assets::version): cambia a ogni checkout, non fa parte della pagina
+    $actual = (string) preg_replace('#(\.(?:css|js))\?v=[0-9a-z]+#', '$1', $actual);
 
     if (!empty($GLOBALS['kris_update_snapshots']) || !file_exists($file)) {
         if (!is_dir(dirname($file))) mkdir(dirname($file), 0777, true);
