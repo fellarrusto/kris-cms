@@ -221,6 +221,8 @@ if (\Kris\Template\Seo::config(KRIS_ROOT)['auto_language'] && $preview === null)
 
 $page = PageRenderer::render($query, $_SERVER);
 http_response_code($page['status']);
+// Le cache (anche quella dell'hosting) devono ricontrollare a ogni visita: dopo una pubblicazione si vede subito la pagina nuova
+if (!headers_sent() && !preg_grep('/^cache-control:/i', headers_list())) header('Cache-Control: no-cache');
 $html = $preview !== null
     ? Preview::decorate($page['html'], $preview, 'kris-admin/index.php#/da-pubblicare', Preview::exitUrl($_GET))
     : $page['html'];

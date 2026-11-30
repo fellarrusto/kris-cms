@@ -281,7 +281,7 @@ Dalla migrazione `0008_proprieta_del_sito.php` la raccolta `kris_site` (in edito
 
 ## Intestazioni di sicurezza
 
-Dalla 2.1 ogni pagina pubblica riceve da PHP (`Kris\Site\SecurityHeaders`) `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN` e, su https, `Strict-Transport-Security: max-age=31536000`; un'intestazione già impostata resta. Si spengono con `"security": {"headers": false}` in `settings.json`. Non scriverle nel `.htaccess`. I template non usano gestori inline (`onclick`): per il cambio lingua `<a href="?ln=en" data-kris-lang="en">`, per i filtri `data-kris-filter` (vedi `kris/core/scripts/script.js`), così una Content-Security-Policy futura non li blocca.
+Dalla 2.1 ogni pagina pubblica riceve da PHP (`Kris\Site\SecurityHeaders`) `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN` e, su https, `Strict-Transport-Security: max-age=31536000`; un'intestazione già impostata resta. Si spengono con `"security": {"headers": false}` in `settings.json`. Le pagine escono con `Cache-Control: no-cache` (dalla 2.1.2): le cache, anche quella dell'hosting, ricontrollano a ogni visita, così dopo una pubblicazione si vede subito la pagina nuova; una cache che non rispetta l'intestazione va spenta dal pannello dell'hosting. Non scriverle nel `.htaccess`. I template non usano gestori inline (`onclick`): per il cambio lingua `<a href="?ln=en" data-kris-lang="en">`, per i filtri `data-kris-filter` (vedi `kris/core/scripts/script.js`), così una Content-Security-Policy futura non li blocca.
 
 ## Favicon
 
