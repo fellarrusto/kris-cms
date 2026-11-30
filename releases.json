@@ -2,6 +2,26 @@
     "format": 1,
     "releases": [
         {
+            "version": "2.1.2",
+            "min_from": "1.10.0",
+            "breaking": false,
+            "requires": {
+                "php": "8.3",
+                "ext": [
+                    "dom",
+                    "json",
+                    "mbstring",
+                    "session"
+                ]
+            },
+            "changelog_it": "Le immagini tornano visibili sugli hosting con PHP in FastCGI o FPM (errore 500 nella cartella dei caricamenti), la pagina non trovata esce nella lingua dell'indirizzo, gli script di Kris si aggiornano subito nei browser, le cache degli hosting ricontrollano le pagine a ogni visita e non salvano più la lingua automatica, e una pagina può ignorare i campi SEO del contenuto che mostra.",
+            "date": "2026-11-30",
+            "editor_upgrade": true,
+            "url": "https://github.com/fellarrusto/kris-cms/releases/download/v2.1.2/kris-2.1.2.zip",
+            "sha256": "cfb54b66300c291f5ad5a956edd257ce9d0e216a71188b2cab327218e2094a81",
+            "size": 395490
+        },
+        {
             "version": "2.1.1",
             "min_from": "1.10.0",
             "breaking": false,
