@@ -213,6 +213,49 @@ test('acceso: head con script bloccati dal consenso, body_end, blocchi; spento i
     }
 });
 
+test('il tema sostituisce il frammento di un blocco; renderString con testo formattato', function () {
+    $site = pluginSite();
+    try {
+        $i = pluginInstaller();
+        $i->installZip(pluginPackage(), 'prova', 'a');
+        $i->setActive('prova', true);
+        $html = '<html><head></head><body><div k-plugin="prova:saluto" data-nome="Anna"></div></body></html>';
+        file_put_contents("{$site}/template/plugin-prova-saluto.html", '<h2 class="tema">Benvenuta {{nome}}</h2>');
+        $on = sitePage($html);
+        assertContains('<h2 class="tema">Benvenuta Anna</h2>', $on);
+        assertNotContains('class="saluto"', $on);
+        $ctx = new \Kris\Plugin\Context(Manifest::read("{$site}/plugins/prova"));
+        $out = $ctx->renderString('<p>{{nome}}</p>{{#if motivo}}<p>{{motivo}}</p>{{/if}}{{corpo}}', ['nome' => '<b>Ugo</b>', 'motivo' => '', 'corpo' => '<p>Ciao <strong>a</strong><script>x()</script></p>'], ['corpo' => 'richtext']);
+        assertContains('<p>&lt;b&gt;Ugo&lt;/b&gt;</p>', $out);
+        assertContains('<strong>a</strong>', $out);
+        assertNotContains('<script', $out);
+        assertNotContains('<p></p>', $out);
+    } finally {
+        pluginDone();
+    }
+});
+
+test('manifest: una sola schermata a schermo intero', function () {
+    $base = ['api' => 1, 'name' => 'aa', 'version' => '1.0.0'];
+    $m = Manifest::parse((string) json_encode($base + ['editor' => ['module' => 'editor/index.js', 'views' => [['name' => 'app', 'layout' => 'full'], ['name' => 'altro']]]]));
+    assertSame('full', $m['editor']['views'][0]['layout']);
+    assertSame('page', $m['editor']['views'][1]['layout']);
+    assertPluginError(fn() => Manifest::parse((string) json_encode($base + ['editor' => ['module' => 'editor/index.js', 'views' => [['name' => 'a', 'layout' => 'full'], ['name' => 'b', 'layout' => 'full']]]])), 'schermo intero');
+});
+
+test('siteUrl dalle azioni dell\'editor è la cartella del sito, non quella di kris-admin', function () {
+    $server = $_SERVER;
+    try {
+        $ctx = new \Kris\Plugin\Context(Manifest::parse((string) json_encode(['api' => 1, 'name' => 'aa', 'version' => '1.0.0'])));
+        $_SERVER = ['HTTP_HOST' => 'esempio.it', 'SCRIPT_NAME' => '/sub/kris-admin/index.php', 'SCRIPT_FILENAME' => KRIS_ROOT . '/kris-admin/index.php'];
+        assertSame('http://esempio.it/sub', $ctx->siteUrl());
+        $_SERVER = ['HTTP_HOST' => 'esempio.it', 'SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => KRIS_ROOT . '/index.php'];
+        assertSame('http://esempio.it', $ctx->siteUrl());
+    } finally {
+        $_SERVER = $server;
+    }
+});
+
 test('un\'eccezione in un aggancio non rompe la pagina e finisce nel registro', function () {
     $site = pluginSite();
     try {

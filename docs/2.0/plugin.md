@@ -89,7 +89,7 @@ Lo zip contiene la sola cartella `plugin/` con `MANIFEST.json` e `MANIFEST.sig`,
 | `types` | Tutti i tipi che il plugin crea, ciascuno con prefisso `plg_<name>_`. Le migrazioni non possono toccarne altri. |
 | `settings` | Campi del pannello di impostazioni, con i tipi del formato 2 (`specifica.md` §2). Il core crea il tipo `plg_<name>_settings` a contenuto unico con questi campi. |
 | `hooks` | Gli agganci che il plugin registra (§4). Registrarne uno non dichiarato è un errore. |
-| `editor` | Le schermate dell'editor (§6): `module` (il modulo in `public/`, per esempio `editor/index.js`), `style` (facoltativo, `editor/style.css`), `views` (`name`, `title`, `icon`, `nav`), `dashboard` (il nome di una vista per il riquadro della dashboard), `actions` (le azioni sul server, agganci `editor:<azione>`), `settings_tab` (falso per non mostrare le impostazioni). Le voci si leggono dal manifest senza eseguire codice del plugin. |
+| `editor` | Le schermate dell'editor (§6): `module` (il modulo in `public/`, per esempio `editor/index.js`), `style` (facoltativo, `editor/style.css`), `views` (`name`, `title`, `icon`, `nav`, `layout`: `full` per la schermata a schermo intero), `dashboard` (il nome di una vista per il riquadro della dashboard), `actions` (le azioni sul server, agganci `editor:<azione>`), `settings_tab` (falso per non mostrare le impostazioni). Le voci si leggono dal manifest senza eseguire codice del plugin. |
 | `endpoints` | Endpoint HTTP (§4.4): `name`, `methods` (`GET`, `POST`), `rate` (`5/10m`: richieste per IP nella finestra, in `s`, `m` o `h`; predefinito `30/1m`), `form_token`. Ogni endpoint è anche l'aggancio `endpoint:<nome>`. |
 | `cookies` | Ogni cookie che il plugin imposta o fa impostare: nome, durata, fornitore, categoria (`technical`, `thirdparty`, `statistics`, `marketing`), finalità. |
 | `domains` | I domini esterni da cui il plugin carica risorse o a cui manda dati. Mostrati all'installazione e nel riepilogo privacy. |
@@ -126,7 +126,8 @@ return function (Context $kris): void {
 | `cookies()` | Il registro dei cookie dei plugin accesi (per la cookie policy automatica). |
 | `formToken(string $endpoint)` | Il gettone per un modulo verso un endpoint con `form_token`, da mettere nel campo `kris_form_token`. |
 | `script(string $src, string $category, array $attrs = [])`, `tag(string $html, string $category)` | HTML da restituire a `head` e `body_end`, già bloccato secondo il consenso (§4.3). |
-| `render(string $template, array $values)` | Rende un frammento di `templates/` con il motore di Kris: `{{campo}}` escapati, condizioni, nessun PHP. |
+| `render(string $template, array $values, array $types = [])` | Rende un frammento di `templates/` con il motore di Kris: `{{campo}}` escapati, condizioni, nessun PHP. Se il tema ha `template/plugin-<nome>-<frammento>.html`, vince quello (stesse variabili). `$types` segna i valori HTML (`['condizioni' => 'richtext']`), che escono filtrati come i `richtext`. |
+| `renderString(string $html, array $values, array $types = [])` | Come `render`, su un testo invece che su un file: i modelli che scrive l'admin (il corpo di un'email con `{{nome}}` e `{{#if motivo}}`). |
 | `url(string $path)` | Indirizzo pubblico di un file in `assets/plugins/<nome>/` o di un endpoint del plugin. |
 | `language()`, `languages()`, `siteUrl()` | Lingua della richiesta, lingue attive, indirizzo del sito (da `settings.seo.base_url` o dalla richiesta). |
 | `log(string $message)` | Una riga nel registro del plugin, visibile nella sua scheda dell'editor (ultime 200 righe). |
@@ -146,7 +147,7 @@ Il `Context` è l'unica interfaccia garantita fra versioni di Kris dentro la ste
 | `content_saved` | tipo, id, lingua, campi cambiati | niente | Dopo un salvataggio dall'editor sul sito pubblico (non in «In attesa») |
 
 - **Consenso.** `technical` vuol dire «non richiede consenso» e non è una categoria di `consent.js`. `script()` e `tag()` con un'altra categoria escono bloccati come gli script del tema (`type="text/plain" data-kris-consent-script="<categoria>"`): `consent.js` li esegue dopo il consenso. Un plugin non scrive mai un `<script>` eseguibile non tecnico. Consent Mode v2 è un caso previsto: lo script tecnico imposta il default negato e ascolta l'evento `kris:consent`.
-- **Blocchi.** Il segnaposto `k-plugin` è sostituito dall'HTML del blocco, come `k-component`. Plugin assente o spento: il segnaposto sparisce. Così la cookie policy automatica è un blocco che il tema mette nella pagina dell'informativa.
+- **Blocchi.** Il segnaposto `k-plugin` è sostituito dall'HTML del blocco, come `k-component`. Il markup di un blocco reso con `render()` lo può cambiare il tema: `template/plugin-<plugin>-<frammento>.html` (per esempio `template/plugin-prenotazioni-modulo.html`) sostituisce `templates/<frammento>.html` del plugin, con le stesse variabili; è un template come gli altri, quindi lo scrivono anche staging e agente. Plugin assente o spento: il segnaposto sparisce. Così la cookie policy automatica è un blocco che il tema mette nella pagina dell'informativa.
 - **Eventi.** `published` e `content_saved` partono dopo la risposta all'admin quando l'hosting lo consente (`fastcgi_finish_request`), altrimenti prima, con un tempo massimo di 5 secondi per plugin.
 - Non ci sono agganci che modificano l'HTML della pagina già reso, il rendering dei campi o le query: si aggiungono solo se un plugin di prima parte ne dimostra il bisogno.
 
@@ -187,7 +188,9 @@ import Riepilogo from './Riepilogo.vue'
 export default { views: { ordini: Ordini, riepilogo: Riepilogo } }
 ```
 
-e importa `vue` e `@kris/editor` come moduli esterni: la pagina dell'editor li risolve con una import map verso i file compilati dell'editor stesso (`kris/editor/dist/`, voci `src/vue.js` e `src/kit.js` del manifest di Vite), quindi il plugin usa la stessa istanza di Vue, di Pinia e dei componenti, senza ricaricarli. Ogni vista riceve le prop `plugin` (nome, titolo, versione) e `view`; nel riquadro della dashboard anche `compact`.
+Una vista con `"layout": "full"` (al massimo una per plugin) è a schermo intero: indirizzo `#/app/<plugin>` seguito dalle sottopagine del plugin (`#/app/prenotazioni/calendario`), senza la barra laterale e la barra in alto dell'editor. La cornice, con il ritorno all'editor (`#/`), la disegna il plugin; la vista riceve anche le prop `path` (il resto dell'indirizzo), `query` e `go(percorso, query)` per spostarsi fra le sottopagine. La voce nella barra laterale porta lì. Un link diretto senza sessione passa dal login e poi arriva alla pagina chiesta (vale per ogni indirizzo `#/…` dell'editor).
+
+Il modulo importa `vue` e `@kris/editor` come moduli esterni: la pagina dell'editor li risolve con una import map verso i file compilati dell'editor stesso (`kris/editor/dist/`, voci `src/vue.js` e `src/kit.js` del manifest di Vite), quindi il plugin usa la stessa istanza di Vue, di Pinia e dei componenti, senza ricaricarli. Ogni vista riceve le prop `plugin` (nome, titolo, versione) e `view`; nel riquadro della dashboard anche `compact`.
 
 `@kris/editor` (`admin-src/src/kit.js`) è il contratto con le schermate dentro la stessa `api`: `KIcon`, `KSwitch`, `SortableList`, `MediaPicker`, `RichText`, `FieldInput`, `useDirty` (modifiche non salvate), `useSessionStore`, `useSiteStore`, `useUiStore` (`toast`, `confirm`), `upload`, `ApiError`, `pluginApi(nome)` e `KIT_API`. L'aspetto è quello del design system dell'editor: classi e variabili di `styles.css` (`box`, `table-list`, `btn`, `input`, `field`, `savebar`, i colori in `var(--…)`), che il plugin usa senza ridefinirle; il suo CSS (`style` nel manifest, meglio `scoped`) aggiunge solo quello che il kit non ha, con le stesse variabili, così chiaro e scuro funzionano da soli.
 

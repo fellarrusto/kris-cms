@@ -81,7 +81,11 @@ final class Manifest
             if (!is_array($v) || !is_string($v['name'] ?? null) || preg_match(self::ID, $v['name']) !== 1) {
                 throw new PluginException('Una schermata del plugin non è valida.');
             }
-            $views[] = ['name' => $v['name'], 'title' => $str($v['title'] ?? $v['name'], 40), 'icon' => $str($v['icon'] ?? 'puzzle', 30), 'nav' => ($v['nav'] ?? true) !== false];
+            $views[] = ['name' => $v['name'], 'title' => $str($v['title'] ?? $v['name'], 40), 'icon' => $str($v['icon'] ?? 'puzzle', 30), 'nav' => ($v['nav'] ?? true) !== false,
+                'layout' => ($v['layout'] ?? 'page') === 'full' ? 'full' : 'page'];
+        }
+        if (count(array_filter($views, fn(array $v): bool => $v['layout'] === 'full')) > 1) {
+            throw new PluginException('Il plugin ha più di una schermata a schermo intero (layout "full"): ne è ammessa una.');
         }
         $module = $editor['module'] ?? null;
         if ($views && (!is_string($module) || preg_match('#^[a-z0-9_\-/]+\.js$#', $module) !== 1 || str_contains($module, '..'))) {
