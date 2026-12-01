@@ -64,9 +64,17 @@ if ($wip !== null && !Preview::isAdmin()) {
 // Anteprima dello staging: solo con una sessione dell'editor. Senza, la
 // pagina non esiste: chi riceve il link dell'anteprima vede la 404.
 $preview = null;
-if (($_GET['kris_preview'] ?? null) === '0' && Preview::modeCookie($_COOKIE)) {
-    // «Esci» dall'anteprima: da qui in poi il sito pubblico
-    Preview::rememberMode(false);
+if (($_GET['kris_preview'] ?? null) === '0') {
+    // «Esci» dall'anteprima (e «Apri il sito» dell'editor): da qui in poi il sito pubblico,
+    // all'indirizzo pulito, senza ?kris_preview=0
+    if (Preview::modeCookie($_COOKIE)) Preview::rememberMode(false);
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+        $rest = array_diff_key($_GET, ['kris_preview' => 1]);
+        $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+        // index.php senza parametri è la homepage: meglio la cartella del sito
+        if (str_ends_with($path, '/index.php') && !$rest) $path = substr($path, 0, -strlen('index.php'));
+        $redirect(($path !== '' ? $path : '/') . ($rest ? '?' . http_build_query($rest) : ''), 302);
+    }
 }
 $previewAdmin = Preview::requested($_GET, $_COOKIE) && Preview::isAdmin();
 if (Preview::requested($_GET, $_COOKIE) && !$previewAdmin) {
