@@ -263,8 +263,12 @@ test('la modalita anteprima resta attiva per gli indirizzi scritti a mano', func
         assertContains('kris_preview=0', $typed['output'], 'Esci chiude la modalità');
 
         // «Esci»: il sito pubblico anche con il cookie ancora presente
-        $out = renderPage(['kris_preview' => '0'], null, 'index.php', true, $mode);
-        assertNotContains('SOLO-IN-STAGING', $out['output']);
+        $step = renderOnce(['kris_preview' => '0'], null, 'index.php', true, $mode);
+        assertSame(302, $step['status'], 'rimanda all indirizzo pulito');
+        assertNotContains('kris_preview', (string) $step['location']);
+        assertNotContains('SOLO-IN-STAGING', $step['output']);
+        $moved = renderOnce(['page' => 'about', 'kris_preview' => '0'], null, 'index.php', true);
+        assertSame('page=about', (string) parse_url((string) $moved['location'], PHP_URL_QUERY), 'gli altri parametri restano');
 
         // Senza la sessione il cookie da solo non apre nulla e non da una 404
         $guest = renderPage(['page' => 'homepage'], null, 'index.php', false, $mode);
