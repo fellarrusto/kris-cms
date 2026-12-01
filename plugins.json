@@ -12,6 +12,12 @@
             "repository": "fellarrusto/kris-plugin-misurazione",
             "title": "Misurazione",
             "description": "Google Analytics 4 e Pixel di Meta con Consent Mode v2, e i clic su telefono, WhatsApp, email e mappe come eventi."
+        },
+        {
+            "name": "prenotazioni",
+            "repository": "fellarrusto/kris-plugin-prenotazioni",
+            "title": "Prenotazioni",
+            "description": "Prenotazione di un orario con numero di persone, email di conferma e annullamento, pannello per prenotazioni e disponibilità."
         }
     ]
 }
