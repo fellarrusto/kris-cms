@@ -243,6 +243,19 @@ test('manifest: una sola schermata a schermo intero', function () {
     assertPluginError(fn() => Manifest::parse((string) json_encode($base + ['editor' => ['module' => 'editor/index.js', 'views' => [['name' => 'a', 'layout' => 'full'], ['name' => 'b', 'layout' => 'full']]]])), 'schermo intero');
 });
 
+test('siteUrl dalle azioni dell\'editor è la cartella del sito, non quella di kris-admin', function () {
+    $server = $_SERVER;
+    try {
+        $ctx = new \Kris\Plugin\Context(Manifest::parse((string) json_encode(['api' => 1, 'name' => 'aa', 'version' => '1.0.0'])));
+        $_SERVER = ['HTTP_HOST' => 'esempio.it', 'SCRIPT_NAME' => '/sub/kris-admin/index.php', 'SCRIPT_FILENAME' => KRIS_ROOT . '/kris-admin/index.php'];
+        assertSame('http://esempio.it/sub', $ctx->siteUrl());
+        $_SERVER = ['HTTP_HOST' => 'esempio.it', 'SCRIPT_NAME' => '/index.php', 'SCRIPT_FILENAME' => KRIS_ROOT . '/index.php'];
+        assertSame('http://esempio.it', $ctx->siteUrl());
+    } finally {
+        $_SERVER = $server;
+    }
+});
+
 test('un\'eccezione in un aggancio non rompe la pagina e finisce nel registro', function () {
     $site = pluginSite();
     try {

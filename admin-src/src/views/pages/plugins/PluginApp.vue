@@ -1,5 +1,5 @@
 <script setup>
-import { computed, markRaw, onMounted, ref, watch } from 'vue'
+import { computed, markRaw, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import KIcon from '@/components/KIcon.vue'
 import { pluginView } from '@/lib/plugins'
@@ -21,6 +21,8 @@ const view = computed(() => plugin.value?.views?.find((v) => v.layout === 'full'
 const path = computed(() => [].concat(route.params.sub || []).join('/'))
 const component = ref(null)
 const error = ref('')
+const editorTitle = document.title
+onBeforeUnmount(() => (document.title = editorTitle))
 
 /** Porta a una sottopagina del plugin: go('calendario'), go('') per la prima. */
 function go(sub = '', query = {}) {

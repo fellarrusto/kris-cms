@@ -173,7 +173,17 @@ final class Context
     /** L'indirizzo del sito, senza la barra finale. */
     public function siteUrl(): string
     {
-        return Seo::baseUrl(Seo::config(KRIS_ROOT), $_SERVER);
+        // Dalle azioni dell'editor lo script è kris-admin/index.php: l'indirizzo del sito è la cartella
+        // che contiene KRIS_ROOT, non quella dello script (i link nelle email mandate dal pannello)
+        $server = $_SERVER;
+        $file = str_replace(DIRECTORY_SEPARATOR, '/', (string) (realpath((string) ($server['SCRIPT_FILENAME'] ?? '')) ?: ''));
+        $root = rtrim(str_replace(DIRECTORY_SEPARATOR, '/', (string) (realpath(KRIS_ROOT) ?: KRIS_ROOT)), '/');
+        $name = (string) ($server['SCRIPT_NAME'] ?? '');
+        if ($file !== '' && str_starts_with($file, $root . '/')) {
+            $rel = substr($file, strlen($root));
+            if (str_ends_with($name, $rel)) $server['SCRIPT_NAME'] = substr($name, 0, -strlen($rel)) . '/index.php';
+        }
+        return Seo::baseUrl(Seo::config(KRIS_ROOT), $server);
     }
 
     /** Una riga nel registro del plugin (scheda del plugin nell'editor). */
