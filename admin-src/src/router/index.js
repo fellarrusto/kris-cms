@@ -32,6 +32,9 @@ const router = createRouter({
         { path: 'plugin/:name/:view', name: 'plugin-view', component: () => import('@/views/pages/plugins/PluginView.vue') },
       ],
     },
+    // La schermata a schermo intero di un plugin (layout "full"): fuori dal layout dell'editor,
+    // il resto dell'indirizzo è del plugin (#/app/prenotazioni/calendario)
+    { path: '/app/:name/:sub(.*)*', name: 'plugin-app', component: () => import('@/views/pages/plugins/PluginApp.vue') },
     { path: '/:catchAll(.*)*', redirect: '/' },
   ],
 })
@@ -43,6 +46,11 @@ router.beforeEach(async (to, from) => {
   if (!session.data) await session.load()
   if (to.meta.admin && !session.isAdmin) return { name: 'dashboard' }
   // Le sezioni di Kris si modificano nelle loro schede (i vecchi link #/modifica/kris_… portano lì)
+  // Una schermata a schermo intero si apre sempre dal suo indirizzo
+  if (to.name === 'plugin-view') {
+    const p = session.data?.plugins?.active?.find((x) => x.name === to.params.name)
+    if (p?.views?.find((v) => v.name === to.params.view)?.layout === 'full') return { name: 'plugin-app', params: { name: p.name } }
+  }
   if (to.name === 'edit' && RESERVED_HOME[to.params.type] && !(to.params.path || []).length) return RESERVED_HOME[to.params.type]
   return true
 })

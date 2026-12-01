@@ -97,16 +97,34 @@ final class Context
         return $this->consent($html, $category);
     }
 
-    /** Un frammento di templates/ reso dal motore di Kris: valori escapati, condizioni, nessun PHP. */
-    public function render(string $template, array $values): string
+    /**
+     * Un frammento di templates/ reso dal motore di Kris: valori escapati, condizioni, nessun PHP.
+     * Il tema lo può sostituire con template/plugin-<plugin>-<frammento>.html (stesse variabili).
+     * $types dice quali valori sono HTML filtrato ('richtext'); gli altri sono testo.
+     */
+    public function render(string $template, array $values, array $types = []): string
     {
         if (preg_match('/^[a-z0-9_-]+$/', $template) !== 1) throw new PluginException('Nome di template non valido.');
-        $file = Plugins::root() . '/plugins/' . $this->name() . '/templates/' . $template . '.html';
+        // I plugin non girano nell'anteprima dello staging: il template del tema è quello del sito
+        $theme = Plugins::root() . '/template/plugin-' . $this->name() . '-' . $template . '.html';
+        $file = is_file($theme) ? $theme : Plugins::root() . '/plugins/' . $this->name() . '/templates/' . $template . '.html';
         if (!is_file($file)) throw new PluginException("Il template «{$template}» del plugin non c'è.");
+        return $this->renderString((string) file_get_contents($file), $values, $types);
+    }
+
+    /**
+     * Un testo con la sintassi dei template di Kris ({{campo}}, {{#if}}, k-array) reso con questi
+     * valori: per i testi che scrive l'admin, come i modelli delle email. Stesse regole di render().
+     */
+    public function renderString(string $html, array $values, array $types = []): string
+    {
         $fields = [];
-        foreach ($values as $k => $v) $fields[(string) $k] = ['name' => (string) $k, 'type' => is_array($v) ? 'list' : 'text', 'localized' => false];
+        foreach ($values as $k => $v) {
+            $type = is_array($v) ? 'list' : (($types[$k] ?? '') === 'richtext' ? 'richtext' : 'text');
+            $fields[(string) $k] = ['name' => (string) $k, 'type' => $type, 'localized' => false];
+        }
         $values = array_map(fn($v) => is_array($v) ? array_values(array_map(fn($row, $i) => ['id' => $i, 'values' => is_array($row) ? $row : []], $v, array_keys(array_values($v)))) : $v, $values);
-        return (new TemplateEngine($this->language()))->render((string) file_get_contents($file), new Entity('plg_' . $this->name(), 0, $values, $fields));
+        return (new TemplateEngine($this->language()))->render($html, new Entity('plg_' . $this->name(), 0, $values, $fields));
     }
 
     /** Indirizzo, dalla cartella del sito, di un file pubblico del plugin o di un suo endpoint (endpoint:<nome>). */

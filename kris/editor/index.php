@@ -158,7 +158,7 @@ if ($isPost && isset($_POST['do_login'])) {
     } else {
         $result = kris_login((string) ($_POST['user'] ?? ''), (string) ($_POST['pass'] ?? ''));
         if ($result === 'ok') {
-            header("Location: $BASE");
+            header('Location: ' . $BASE . kris_login_next($_POST['next'] ?? null));
             exit;
         }
         $login_error = $result === 'blocked'

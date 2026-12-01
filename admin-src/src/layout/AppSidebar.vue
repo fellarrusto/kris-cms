@@ -25,7 +25,7 @@ const pluginItems = computed(() =>
         key: `${p.name}/${v.name}`,
         label: v.title,
         icon: v.icon,
-        to: { name: 'plugin-view', params: { name: p.name, view: v.name } },
+        to: v.layout === 'full' ? { name: 'plugin-app', params: { name: p.name } } : { name: 'plugin-view', params: { name: p.name, view: v.name } },
       }))
     return views.length || !p.settings
       ? views

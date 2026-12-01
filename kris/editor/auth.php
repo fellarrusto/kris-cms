@@ -284,6 +284,7 @@ function kris_render_login(string $error = '', string $notice = ''): void // ter
         <form method="POST">
             {$csrf}
             <input type="hidden" name="do_login" value="1">
+            <input type="hidden" name="next" id="kris-next" value="">
             <label for="user">Nome utente</label>
             <input id="user" type="text" name="user" autocomplete="username" required autofocus>
             <label for="pass">Password</label>
@@ -291,7 +292,17 @@ function kris_render_login(string $error = '', string $notice = ''): void // ter
             <button type="submit">Accedi</button>
         </form>
         <a class="alt" href="?forgot=1">Password dimenticata?</a>
+        <script>document.getElementById('kris-next').value=location.hash;</script>
     HTML);
+}
+
+/**
+ * La pagina dell'editor da aprire dopo l'accesso: solo un indirizzo interno dell'app (#/…),
+ * così un link diretto (#/app/prenotazioni) passa dal login e arriva lì.
+ */
+function kris_login_next(mixed $next): string
+{
+    return is_string($next) && strlen($next) <= 300 && preg_match('{^#/[A-Za-z0-9/_.~%?=&-]*$}', $next) === 1 ? $next : '';
 }
 
 /** Recupero: chi ha un'email associata riceve il link per scegliere una password nuova. */
