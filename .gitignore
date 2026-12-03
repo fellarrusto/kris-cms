@@ -27,3 +27,5 @@
 /plugins/
 /assets/plugins/
 /data/agent_upload_slots.json
+/.htaccess
+/data/*.lock
